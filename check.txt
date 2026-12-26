@@ -1,0 +1,4 @@
+Terms in P and F 46 272
+Line intervals visited 10
+Plane squares visited 26097
+Certified amplitude rate 797/1000, rank coefficient 159*pi/2000 < 1/4
