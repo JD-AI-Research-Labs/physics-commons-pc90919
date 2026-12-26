@@ -1,0 +1,238 @@
+{
+  "problem": "PC-90919",
+  "source": "Codex session excerpts",
+  "events": [
+    {
+      "time_utc": "2026-12-23T10:32:23.083Z",
+      "speaker": "user",
+      "event": "research prompt",
+      "text": "So nun kommt ein einmaliger Sonderauftrag - mache hier weiter mit der Forschung […]"
+    },
+    {
+      "time_utc": "2026-12-23T11:35:06.509Z",
+      "speaker": "user",
+      "event": "research prompt",
+      "text": "Für den Sonderlauf jetzt gerade ein Hinweis: du darfst, wenn du denkst es ist sinnvoll und möglich auch mehr als ein Problem gleichzeitig bearbeiten"
+    },
+    {
+      "time_utc": "2026-12-26T10:36:11.395Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.44",
+      "input": "await eval(load(\"mk\"))(\"strip.py\",String.raw`import numpy as np\nfrom scipy.optimize import linprog\nfrom numpy import pi\ndef solve(h,d=.8,lam=5/(2*pi),N=160):\n x=np.linspace(0,d,N+1)\n w=(x[1:]+x[:-1])/2\n z=np.linspace(0,20*h+d,2001)\n y=np.linspace(0,d,401)\n g=lambda t:np.sqrt(1-(t+1j*h)**2).real\n G=np.max(g(z[:,None]+y)+g(z[:,None]-y),axis=1)\n q=lambda t:.5/h/np.cosh(t*(pi/2/h))\n H=np.trapezoid((q(x[:,None]-z)+q(x[:,None]+z))*G,z,axis=1)\n K=lambda t:-np.log(abs(np.tanh(t*(pi/4/h))))\n M=K(x[:,None]-w)+K(x[:,None]+w)\n r=linprog(np.full(N,pi),-M,2-lam-H)\n print('%.3f %.4f'%(h,r.fun),np.round((H-2+lam)[::N//4],3),np.round((r.x.reshape(4,-1).sum(axis=1))*pi,3))\nif __name__==\"__main__\":\n for h in (.25,.35,.45,.5,.56,.6,.7,.8,.9,1,1.3,1.7,2,3): solve(h)`)\nawait eval(load('t'))('python3 strip.py',600)\n",
+      "returned_utc": "2026-12-26T10:36:15.527Z",
+      "output": "0.250 2.1115 [0.8   0.763 0.652 0.478 0.281] [0.666 0.603 0.479 0.364]\n0.350 1.7475 [0.819 0.789 0.7   0.568 0.42 ] [0.501 0.46  0.389 0.398]\n0.450 1.6035 [0.862 0.839 0.771 0.671 0.556] [0.418 0.391 0.352 0.442]\n0.500 1.5722 [0.893 0.872 0.814 0.727 0.625] [0.392 0.37  0.343 0.466]\n0.560 1.5566 [0.938 0.92  0.871 0.796 0.709] [0.37  0.353 0.338 0.496]\n0.600 1.5561 [0.972 0.956 0.912 0.845 0.765] [0.359 0.345 0.337 0.515]\n0.700 1.5793 [1.07  1.058 1.024 0.973 0.909] [0.341 0.334 0.339 0.565]\n0.800 1.6260 [1.185 1.176 1.15  1.109 1.058] [0.333 0.331 0.347 0.615]\n0.900 1.6876 [1.313 1.306 1.285 1.253 1.212] [0.331 0.333 0.358 0.665]\n1.000 1.7589 [1.452 1.446 1.43  1.404 1.37 ] [0.334 0.339 0.371 0.715]\n1.300 2.0036 [1.914 1.911 1.903 1.888 1.869] [0.357 0.368 0.419 0.859]\n1.700 2.3557 [2.598 2.597 2.592 2.585 2.575] [0.403 0.42  0.489 1.043]\n2.000 2.6222 [3.14  3.139 3.136 3.131 3.125] [0.441 0.463 0.543 1.175]\n3.000 3.4845 [5.026 5.026 5.025 5.024 5.021] [0.574 0.605 0.718 1.587]"
+    },
+    {
+      "time_utc": "2026-12-26T10:36:58.560Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.48",
+      "input": "await eval(load(\"mk\"))(\"trig.py\",String.raw`from strip import *\ndef roots(beta,t,NN=90):\n z=np.linspace(0,np.pi/(2*beta),NN)+1j*t\n tail=np.linspace(1,np.pi/beta,NN)\n roots=np.hstack([np.sin(beta*tail)**2,np.sin(beta*z)**2,-np.sinh(beta*t*np.linspace(.05,1,NN//2))**2])\n return roots\ndef lp(beta,t,n=90,lam=5/(2*pi),cost=.38,choice=None):\n z=np.linspace(0,np.pi/(2*beta),2*n+2)+1j*t\n tail=np.linspace(1,max(1,np.pi/beta),2*n+2)\n pts=np.hstack([z,tail])\n a=roots(beta,t,n) if choice is None else choice\n a=a[abs(a)>1e-8]\n logs=lambda a:np.log(np.maximum(1e-13,abs(1-np.sin(beta*pts[:,None])**2/a)))\n M=(logs(a)+logs(a.conjugate()))/2\n m=np.c_[M,-(pts**2).real,np.ones(len(pts))]\n r=linprog(np.r_[np.zeros(len(a)+1),-1],np.r_[m,[np.r_[np.ones(len(a)),0,0]]],np.r_[pts.imag,cost/2])\n return (-r.fun,r.x[-2],a[r.x[:-2]>1e-5],r.x[:-2][r.x[:-2]>1e-5]) if r.success else (-1,None,None,None)\nif __name__==\"__main__\":\n for beta in (.25,.45,.65,.85,1.,1.15,1.3,1.5,1.6,1.85,2.1,2.4):\n  print(beta,np.round([lp(beta,t,48)[0] for t in [.6,.8,1,1.2,1.5,1.8,2.2,2.8]],4))`)\nawait eval(load(\"t\"))('python3 trig.py',400)\n",
+      "returned_utc": "2026-12-26T10:36:59.454Z",
+      "output": "0.25 [0.5161 0.6022 0.6519 0.6766 0.6871 0.6799 0.6592 0.6236]\n0.45 [0.5185 0.6061 0.6572 0.6838 0.696  0.6899 0.6692 0.6303]\n0.65 [0.5231 0.6141 0.6683 0.6976 0.7131 0.7095 0.691  0.6539]\n0.85 [0.5256 0.6187 0.6754 0.7074 0.7268 0.7266 0.7121 0.6805]\n1.0 [0.5228 0.6141 0.6701 0.7024 0.7232 0.7253 0.7145 0.6895]\n1.15 [0.5287 0.6267 0.6903 0.7303 0.7617 0.7722 0.7701 0.746 ]\n1.3 [0.5304 0.6284 0.6898 0.7252 0.7463 0.7445 0.724  0.6791]\n1.5 [0.5204 0.6055 0.6514 0.6713 0.6728 0.6568 0.625  0.573 ]\n1.6 [0.5094 0.585  0.6224 0.6355 0.63   0.6101 0.5761 0.5241]\n1.85 [0.4909 0.5501 0.5721 0.5731 0.5554 0.5287 0.4908 0.4386]\n2.1 [0.4854 0.534  0.547  0.5403 0.5142 0.4824 0.441  0.3876]\n2.4 [0.4803 0.5271 0.5347 0.5213 0.4894 0.4529 0.4076 0.3517]"
+    },
+    {
+      "time_utc": "2026-12-26T10:37:03.885Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.49",
+      "input": "await eval(load(\"t\"))(`python3 - <<'PY'\nfrom trig import *\nfor beta in np.arange(1.02,1.31,.02):\n print(round(beta,2),np.round([lp(beta,t,100)[0] for t in (1.7,1.9,2.1,2.3)],4))\nl,a,r,w=lp(1.15,1.9,200)\nprint(l,a,np.round(np.c_[r,w][w>.002],4))\nPY`,550)\n",
+      "returned_utc": "2026-12-26T10:37:05.829Z",
+      "output": "1.02 [0.7423 0.7411 0.7366 0.7301]\n1.04 [0.7372 0.736  0.7315 0.7253]\n1.06 [0.7507 0.7506 0.7471 0.7416]\n1.08 [0.7473 0.7472 0.7439 0.7386]\n1.1 [0.7592 0.7602 0.7578 0.7533]\n1.12 [0.7591 0.7604 0.7583 0.7541]\n1.14 [0.7738 0.7762 0.7751 0.7718]\n1.16 [0.7707 0.7732 0.7712 0.7658]\n1.18 [0.7777 0.779  0.7753 0.7681]\n1.2 [0.7705 0.7707 0.766  0.7578]\n1.22 [0.766  0.765  0.7591 0.75  ]\n1.24 [0.7672 0.7648 0.7574 0.7468]\n1.26 [0.7597 0.7561 0.7477 0.7363]\n1.28 [0.7527 0.7479 0.7385 0.7263]\n1.3 [0.7465 0.7404 0.7301 0.7171]\n0.7738785791652766 0.14843151681803082 [[0.8405+0.j 0.0484+0.j]\n [0.8549+0.j 0.0112+0.j]\n [0.8687+0.j 0.0083+0.j]\n [0.9878+0.j 0.0021+0.j]\n [0.9899+0.j 0.0022+0.j]\n [0.9918+0.j 0.0023+0.j]\n [0.9935+0.j 0.0022+0.j]\n [0.995 +0.j 0.0021+0.j]\n [0.9681+0.j 0.0022+0.j]\n [0.9644+0.j 0.0025+0.j]\n [0.9606+0.j 0.0029+0.j]\n [0.9567+0.j 0.0032+0.j]\n [0.9525+0.j 0.0034+0.j]\n [0.9481+0.j 0.0035+0.j]\n [0.9436+0.j 0.0036+0.j]\n [0.9389+0.j 0.0037+0.j]\n [0.934 +0.j 0.0038+0.j]\n [0.929 +0.j 0.004 +0.j]\n [0.9238+0.j 0.0041+0.j]\n [0.9184+0.j 0.0043+0.j]\n [0.9128+0.j 0.0044+0.j]\n [0.9071+0.j 0.0046+0.j]\n [0.9012+0.j 0.0048+0.j]\n [0.8951+0.j 0.0051+0.j]\n [0.8889+0.j 0.0054+0.j]\n [0.8825+0.j 0.0057+0.j]\n [0.876 +0.j 0.006 +0.j]\n [0.8625+0.j 0.0049+0.j]]"
+    },
+    {
+      "time_utc": "2026-12-26T10:38:29.071Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.58",
+      "input": "await eval(load(\"mk\"))('ftrig.py',String.raw`from trig import *\ndef log1(z,r): return np.log(np.maximum(1e-14,np.abs(1-z[:,None]/r)))\ndef both(beta,t,n=100,lam=.796,cost=.38,variant=0):\n a=np.sin(np.linspace(beta,pi/2,n)+0.01/n)**2\n b=np.linspace(.42,2.2,n+1)**2\n tail=np.linspace(1,3,n*3+2)\n pts=np.linspace(0,1.65,n+2)+1j*t/2\n rv=np.r_[tail/2,pts]; S=2*rv\n rlog=log1(np.sin(beta*S)**2,a)\n def fv(z):return log1(z**2,b)\n F=2*fv(rv)\n m=np.c_[rlog,F,-4*(rv**2).real,np.ones(len(rv))]\n def lp():\n  r=linprog(np.r_[np.zeros(len(a)+len(b)+1),-1],np.r_[m,[np.r_[np.ones(len(a)),np.zeros(len(b)+2)]]],np.r_[S.imag,cost/2])\n  return r\n r=lp()\n if not r.success:return (-1,)\n if not variant:return (-r.fun,r.x[-2],sum(r.x[:len(a)]),sum(r.x[len(a):-2]))\n for k in range(10):\n  x=np.arange(0,1.9,.015)\n  y=np.arange(-.5,1.9,.015)\n  u,v=np.meshgrid(x,y);mask=(u>=v)&(u+v>=1)\n  A,B=u[mask],v[mask]\n  for j in [0,1]:\n   if j: A,B=(u[u>=v]+1j*t/2,v[u>=v]+1j*t/2)\n   R=fv(A)+fv(B)\n   M=np.c_[log1(np.sin(beta*(A+B))**2,a),R,-2*(A**2+B**2).real,np.ones(len(A))]\n   h=M@r.x-t*j\n   w=h.argsort()[-50:]\n   if h.max()>.0001:m=np.r_[m,M[w]];S=np.r_[S,(A+B)[w]]\n  rr=lp()\n  if not rr.success:return (-1,)\n  if abs(r.fun-rr.fun)<1e-7:break\n  r=rr\n return (-r.fun,r.x[-2],sum(r.x[:len(a)]),sum(r.x[len(a):-2]),np.c_[b,r.x[len(a):-2]][r.x[len(a):-2]>.001])\nif __name__==\"__main__\":\n for beta in (.65,.85,1.,1.15,1.25,1.35,1.45,1.55):\n  print(beta,np.round([both(beta,t,48)[0] for t in (1.,1.2,1.4,1.6,1.8,2.,2.2)],4))`)\nawait eval(load('t'))('python3 ftrig.py')\n",
+      "returned_utc": "2026-12-26T10:38:29.575Z",
+      "output": "0.65 [0.7073 0.7683 0.8133 0.8471 0.8743 0.8962 0.9144]\n0.85 [0.7109 0.7732 0.8196 0.8548 0.883  0.9058 0.9247]\n1.0 [0.7115 0.774  0.8205 0.8557 0.8836 0.9059 0.9243]\n1.15 [0.7113 0.7736 0.82   0.855  0.8825 0.9044 0.9223]\n1.25 [0.711  0.7731 0.8192 0.8539 0.8813 0.9032 0.9211]\n1.35 [0.7122 0.7745 0.8208 0.8557 0.8835 0.9058 0.9241]\n1.45 [0.7109 0.7729 0.8189 0.8535 0.8814 0.9038 0.9223]\n1.55 [0.7095 0.7711 0.8166 0.851  0.8792 0.9022 0.9215]"
+    },
+    {
+      "time_utc": "2026-12-26T10:38:33.447Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.59",
+      "input": "await eval(load(\"t\"))(`python3 - <<'PY'\nfrom ftrig import *\nfor beta in (1,1.15,1.25,1.35,1.45):\n for t in (1.6,2.,2.4):\n  r=both(beta,t,52,variant=1)\n  print(beta,t,np.round(r[:4],5))\nPY`,500)\n",
+      "returned_utc": "2026-12-26T10:38:38.863Z",
+      "output": "1 1.6 [0.8264  0.      0.19    0.70139]\n1 2.0 [0.86469 0.02137 0.19    0.5013 ]\n1 2.4 [0.88067 0.024   0.19    0.51985]\n1.15 1.6 [0.83479 0.      0.19    0.56751]\n1.15 2.0 [0.87275 0.01366 0.19    0.49714]\n1.15 2.4 [0.8941  0.01753 0.19    0.50738]\n1.25 1.6 [0.83089 0.      0.16225 0.6415 ]\n1.25 2.0 [0.86832 0.0146  0.16529 0.54627]\n1.25 2.4 [0.88907 0.01862 0.16495 0.55476]\n1.35 1.6 [0.82364 0.      0.12537 0.78274]\n1.35 2.0 [0.85773 0.02009 0.1259  0.61796]\n1.35 2.4 [0.87712 0.02282 0.13046 0.61828]\n1.45 1.6 [0.8096  0.      0.08232 0.99045]\n1.45 2.0 [0.8391  0.02785 0.0851  0.69814]\n1.45 2.4 [0.85456 0.03068 0.0844  0.70887]"
+    },
+    {
+      "time_utc": "2026-12-26T10:38:53.692Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.60",
+      "input": "await eval(load(\"t\"))(`sed -e 's/\\\\.42,2\\\\.2/.48,4.0/' -e 's/1,3,n\\\\*3/1,7,n*6/' -e 's/0,1.65,n/0,6,n/' -e 's/1.9,.015/5.5,.04/g' -e 's/-.5,5.5/-1,5.5/' -e 's/range(10)/range(14)/' ftrig.py > wider.py\npython3 - <<'PY'\nfrom wider import *\nfor beta in (1,1.15,1.25,1.35,1.45):\n for t in (1.8,2.4,3):\n  r=both(beta,t,58,variant=1)\n  print(beta,t,np.round(r[:4],5),flush=True)\nPY`,500,{yield_time_ms:1})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:38:59.392Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.61",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:\"\",yield_time_ms:1,max_output_tokens:500}))\n",
+      "returned_utc": "2026-12-26T10:39:02.644Z",
+      "output": "1 1.8 [0.83441 0.0332  0.19    0.7976 ]\n1 2.4 [0.86052 0.03499 0.19    0.84213]\n1 3 [0.86689 0.03543 0.19    0.85305]\n1.15 1.8 [0.83851 0.03356 0.19    0.747  ]\n1.15 2.4 [0.8665  0.03522 0.19    0.79198]\n1.15 3 [0.87234 0.03527 0.19    0.81587]\n1.25 1.8 [0.83185 0.03516 0.15881 0.8781 ]\n1.25 2.4 [0.85726 0.03681 0.15817 0.91893]\n1.25 3 [0.86072 0.03702 0.15822 0.92413]\n1.35 1.8 [0.82513 0.03885 0.11352 1.044  ]\n1.35 2.4 [0.84729 0.0399  0.11653 1.07213]\n1.35 3 [0.84832 0.03935 0.11667 1.1002 ]\n1.45 1.8 [0.80475 0.04219 0.07827 1.1901 ]\n1.45 2.4 [0.82147 0.04244 0.0799  1.24189]\n1.45 3 [0.81938 0.04233 0.0797  1.23873]"
+    },
+    {
+      "time_utc": "2026-12-26T10:39:16.771Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.62",
+      "input": "await eval(load(\"mk\"))('band.py',String.raw`from trig import *\ndef both(beta,n=100,cost=.38,variant=True):\n a=np.sin(np.linspace(beta,pi/2,n)+0.01/n)**2\n b=np.linspace(.45,2.1,n)\n tail=np.linspace(1,2.5,n*4+2)\n def V(x):return np.sqrt(np.maximum(0,b**2-x[:,None]**2))-b\n def R(d):return np.log(np.maximum(1e-14,np.abs(1-np.sin(beta*d[:,None])**2/a)))\n m=np.c_[R(tail),2*V(tail/2),np.ones(len(tail))]\n def lp():\n  r=linprog(np.r_[np.zeros(len(a)+len(b)),-1],np.r_[m,[np.r_[np.ones(len(a)),np.zeros(len(b)+1)],np.r_[2*beta*np.ones(len(a)),np.ones(len(b)),0]]],np.r_[np.zeros(len(m)),cost/2,1.])\n  return r\n r=lp()\n if not r.success:return (-1,)\n if not variant:return (-r.fun,r.x[:len(a)].sum())\n for k in range(10):\n  x=np.arange(0,2.3,.012)\n  y=np.arange(0,1.2,.012)\n  u,v=np.meshgrid(x,y);mask=(u>=v)&(u+v>=1)\n  A,B=u[mask],v[mask]\n  M=np.c_[R(A+B),V(A)+V(B),np.ones(len(A))]\n  h=M@r.x\n  w=h.argsort()[-50:]\n  if h.max()>.0001:m=np.r_[m,M[w]]\n  rr=lp()\n  if not rr.success:return (-1,)\n  if abs(r.fun-rr.fun)<1e-7:break\n  r=rr\n return (-r.fun,sum(r.x[:len(a)]),sum(r.x[len(a):-1]),np.c_[b,r.x[len(a):-1]][r.x[len(a):-1]>.005])\nif __name__==\"__main__\":\n for beta in (.65,.85,1.,1.15,1.25,1.35,1.45,1.53):\n  r=both(beta,72)\n  print(beta,np.round(r[:3],5))`)\nawait eval(load(\"t\"))('python3 band.py')\n",
+      "returned_utc": "2026-12-26T10:39:19.030Z",
+      "output": "0.65 [0.76001 0.19    0.753  ]\n0.85 [0.80799 0.19    0.677  ]\n1.0 [0.79604 0.19    0.62   ]\n1.15 [0.77873 0.16514 0.62017]\n1.25 [0.76405 0.13163 0.67092]\n1.35 [0.74829 0.09792 0.73561]\n1.45 [0.72726 0.06785 0.80323]\n1.53 [0.69635 0.04455 0.86366]"
+    },
+    {
+      "time_utc": "2026-12-26T10:40:30.786Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.66",
+      "input": "await eval(load(\"mk\"))('hh.py',String.raw`from trig import *\nfrom scipy.signal import find_peaks\ndef design(beta=1.48,t=2.6,cost=.13,n=120,N=2000,kmax=45,show=False,exact=False,D=8, product=True,uni=True):\n a=np.round(1-np.sin(np.linspace(.005,max(.08,abs(pi/2-beta)),n//4))**2,7)\n b=np.round(np.linspace(.48,4.4,n)**2,7)\n w=t/2; grid=np.arange(D*N+1)/N\n def L(x,d):\n  return np.log(np.maximum(1e-14,abs(1-x[:,None]/d)))\n F=lambda x:L(x*x,b)\n P=lambda d:L(np.sin(beta*d)**2,a)\n def Pv(v):return L(-np.sinh(beta*v)**2*np.ones(1),a)\n def ff(x):return np.c_[F(x),-(x*x).real,np.ones(len(x))*.5]\n def raw(i,j):\n  u=i/N;v=j/N\n  if product:\n   return np.c_[P(u+v)+P(u-v),ff(u)+ff(v)]\n  else:\n   return np.c_[P(u+v),ff(u)+ff(v)]\n def sig(i):\n  u=i/N+1j*w\n  return np.c_[np.tile(Pv(t),(len(i),1)),2*ff(u)]\n i=np.linspace(N/2,N*D,n*4).astype(int)\n m=np.r_[raw(i,i),raw(np.maximum(N,i),0*i)]\n v=sig(i*0)\n v=np.r_[v[:1],sig(i)]\n id=np.arange(grid.size);lenG=grid.size\n # fine arrays for F and P\n G=ff(grid);H=ff(grid+1j*w); T=P(np.arange(2*D*N+1)/N)\n for k in range(kmax):\n  sol=linprog(np.r_[np.zeros(len(a)+len(b)+1),-1],np.r_[m,v,[np.r_[np.ones(len(a)),np.zeros(len(b)+2)]]],np.r_[np.zeros(len(m)),np.full(len(v),t),cost/2])\n  if not sol.success:raise RuntimeError('lp')\n  p=sol.x[:len(a)];q=sol.x[len(a):]\n  f=G@q;h=2*H@q+(Pv(t)@p)[0]-t;r=T@p\n  if uni:\n   # all sampling on grid, only keep upper envelope for f(x), d=x+y\n   from scipy.ndimage import maximum_filter1d\n   ix=np.where((maximum_filter1d(f,size=5)==f))[0]\n   ix=np.unique(np.r_[ix,np.arange(0,2*N,max(1,N//110)),np.arange(2*N,len(grid),max(1,N//40)),len(grid)-1])\n   cells=np.zeros((len(ix),len(ix)),float)\n   I,J=ix[:,None],ix[None,:]\n   cells=f[I]+f[J]+r[I+J]+(r[abs(I-J)] if product else 0)\n   cells[(I+J<N)|(I<J)]=-1e8\n   inds=np.argpartition(cells.ravel(),-120)[-120:]\n   ii,jj=map(lambda u:ix[u],np.unravel_index(inds,cells.shape))\n   ii=np.r_[ii,np.arange((N+1)//2,N+1)];jj=np.r_[jj,N-np.arange((N+1)//2,N+1)]\n   for step in (N//100,N//300,N//800,1):\n    if not step:continue\n    scr=f[ii]+f[jj]+r[ii+jj]+(r[abs(ii-jj)] if product else 0)\n    for dx,dy in [(1,0),(0,1),(-1,0),(0,-1),(1,-1),(-1,1),(1,1),(-1,-1)]:\n     u=np.clip(ii+dx*step,0,lenG-1);z=np.clip(jj+dy*step,0,lenG-1)\n     s=f[u]+f[z]+r[u+z]+(r[abs(u-z)] if product else 0)\n     ok=(s>scr)&(u+z>=N)\n     ii[ok]=u[ok];jj[ok]=z[ok];scr[ok]=s[ok]\n   jj,ii=np.divmod(np.unique(ii+jj*lenG),lenG)\n   ss=f[ii]+f[jj]+r[ii+jj]+(r[abs(ii-jj)] if product else 0)\n   inds=ss.argsort()[-90:]\n   worst=ss.max()\n   m=np.r_[m,raw(ii[inds],jj[inds])]\n  hh=np.r_[0,find_peaks(h)[0],lenG-1]\n  v=np.r_[v,sig(hh)]\n  if show: print(k,round(q[-1],6),round(worst,6),round(h.max(),6),round(p.sum()*2,5),round(q[-2],5),len(m),flush=True)\n  if max(worst,h.max())<1e-6:break\n  if k>2:\n   m=m[m@sol.x>-.0002];v=v[v@sol.x>t-.0002]\n  m=np.unique(m,axis=0);v=np.unique(v,axis=0)\n return q[-1]-max(worst,h.max()),p.sum()*2, q[-2],np.c_[a,p][p>1e-9],np.c_[b,q[:-2]][q[:-2]>1e-9]\nif __name__==\"__main__\":\n for beta in (1.35,1.43,1.48,1.53,1.57):\n  for cost in (.05,.1,.15):\n   out=design(beta,2.6,cost,90,600,22)\n   print(beta,cost,np.round(out[:3],5),flush=True)`)\nawait eval(load('t'))('python3 hh.py',450,{yield_time_ms:1})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:40:36.866Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.68",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:'',yield_time_ms:500,max_output_tokens:500}))\n",
+      "returned_utc": "2026-12-26T10:40:39.010Z",
+      "output": "1.35 0.05 [0.7462  0.05    0.08883]\n1.35 0.1 [0.79091 0.1     0.08018]\n1.35 0.15 [0.82568 0.15    0.0722 ]\n1.43 0.05 [0.75184 0.05    0.09006]\n1.43 0.1 [0.80019 0.1     0.08254]\n1.43 0.15 [0.83723 0.15    0.07578]\n1.48 0.05 [0.75796 0.05    0.09321]\n1.48 0.1 [0.80913 0.1     0.08542]\n1.48 0.15 [0.83324 0.15    0.07848]\n1.53 0.05 [0.76648 0.05    0.09546]\n1.53 0.1 [0.80333 0.1     0.0884 ]\n1.53 0.15 [0.79642 0.1369  0.08268]\n1.57 0.05 [0.7592 0.05   0.0948]\n1.57 0.1 [0.78464 0.1     0.0887 ]\n1.57 0.15 [0.78706 0.12516 0.0854 ]"
+    },
+    {
+      "time_utc": "2026-12-26T10:40:51.341Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.69",
+      "input": "await eval(load(\"t\"))(`cat > optim.py <<'PY'\nfrom hh import *\nimport json\nfor beta,t,cost in [(1.51,2.4,.09),(1.51,2.8,.09),(1.51,3.2,.09),(1.53,3.2,.075),(1.53,2.75,.075),(1.54,3.2,.075),(1.52,3.2,.08),(1.51,3.2,.10)]:\n v,d,h,p,q=design(beta,t,cost,168,2500,30)\n print(beta,t,cost,round(v,5),round(d,5),round(h,6),len(p),len(q),flush=True)\n with open(f'h_{beta}_{t}_{cost}.json','w') as f:json.dump([beta,t,v,d,h,p.tolist(),q.tolist()],f)\nPY\npython3 optim.py`,450,{yield_time_ms:1})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:02.270Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.70",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:'',yield_time_ms:1,max_output_tokens:300}))\n",
+      "returned_utc": "2026-12-26T10:41:05.785Z",
+      "output": "1.51 2.4 0.09 0.80616 0.09 0.088539 30 146\n1.51 2.8 0.09 0.80664 0.09 0.088599 30 146\n1.51 3.2 0.09 0.80373 0.09 0.088198 30 146\n1.53 3.2 0.075 0.79065 0.075 0.091455 20 148\n1.53 2.75 0.075 0.79457 0.075 0.092221 20 150\n1.54 3.2 0.075 0.78796 0.075 0.091361 15 146\n1.52 3.2 0.08 0.79564 0.08 0.09029 26 148\n1.51 3.2 0.1 0.81098 0.1 0.086759 30 145"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:16.677Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.71",
+      "input": "await eval(load(\"mk\"))('scan.py',String.raw`from hh import *\nimport json,sys,glob\ndef scan(name,N=8000):\n beta,t,lam,rank,A,p,q=json.load(open(name));q=np.array(q);p=np.array(p)\n def S(x,a):return np.log(np.maximum(abs(1-x[:,None]/a[:,0]),1e-14))@a[:,1]\n grid=np.arange(0,8*N+1)/N\n P=S(np.sin(beta*grid)**2,p)\n r=S(grid**2,q)-A*grid**2\n z=grid+1j*t/2\n g=2*(S(z*z,q)-A*(z*z).real)+S(-np.array([np.sinh(beta*t)**2]),p)[0]-t\n from scipy.ndimage import maximum_filter1d\n ix=np.where((maximum_filter1d(r,size=19)==r))[0]\n ix=np.unique(np.r_[ix,np.arange(0,.65*N,1).astype(int)])\n val=-100\n for i in ix:\n  jj=ix[(ix<=i)&(ix+i>=N)]\n  if len(jj)==0: continue\n  v=r[i]+r[jj]+P[i+jj]+P[i-jj]\n  j=v.argmax()\n  if val<v[j]:val=v[j];mx=(i/N,jj[j]/N)\n print(name,round(lam,6),'q',round(-val,6),mx,'p',round(-g.max(),6),grid[g.argmax()],'norm',r.max(),'R',r[8*N],g[8*N],flush=True)\nif __name__==\"__main__\":\n for name in sorted(glob.glob('h_*.json')):scan(name)`)\nawait eval(load(\"t\"))('python3 scan.py',500,{yield_time_ms:5})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:19.828Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.72",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:\"\",yield_time_ms:1,max_output_tokens:500}))\n",
+      "returned_utc": "2026-12-26T10:41:19.864Z",
+      "output": "Traceback (most recent call last):\n  File \"/work/scan.py\", line 23, in <module>\n    for name in sorted(glob.glob('h_*.json')):scan(name)\n                                              ^^^^^^^^^^\n  File \"/work/scan.py\", line 18, in scan\n    v=r[i]+r[jj]+P[i+jj]+P[i-jj]\n                 ~^^^^^^\nIndexError: index 64004 is out of bounds for axis 0 with size 64001"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:23.393Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.73",
+      "input": "await eval(load('t'))(`sed -i '' 's/beta\\\\*grid/beta*np.arange(0,16*N+1)\\\\/N/' scan.py; python3 scan.py`,500,{yield_time_ms:1})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:32.692Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.74",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:'',yield_time_ms:1,max_output_tokens:500}))\n",
+      "returned_utc": "2026-12-26T10:41:32.714Z",
+      "output": "h_1.51_2.4_0.09.json 0.806159 q 0.806007 (np.float64(0.514125), np.float64(0.488125)) p 0.806159 0.0 norm 0.0 R -2.3899011913421386 -6.569957377083194\nh_1.51_2.8_0.09.json 0.806638 q 0.806475 (np.float64(0.5145), np.float64(0.48775)) p 0.806638 0.0 norm 0.0 R -2.3914904875788268 -6.794861911877232\nh_1.51_3.2_0.09.json 0.803729 q 0.803572 (np.float64(0.5145), np.float64(0.48775)) p 0.803729 0.0 norm 0.0 R -2.3811801387187677 -6.980697420208607\nh_1.51_3.2_0.1.json 0.810977 q 0.810746 (np.float64(0.585875), np.float64(0.562)) p 0.810977 0.0 norm 0.0 R -2.3571829148089205 -6.9017915998504495\nh_1.52_3.2_0.08.json 0.795639 q 0.794832 (np.float64(0.5135), np.float64(0.487125)) p 0.795639 0.0 norm 0.0 R -2.4560364731602733 -7.1582472976239195\nh_1.53_2.75_0.075.json 0.794565 q 0.79447 (np.float64(0.582), np.float64(0.51275)) p 0.794565 0.0 norm 0.0 R -2.533899316612273 -7.087628751347557\nh_1.53_3.2_0.075.json 0.790649 q 0.790569 (np.float64(0.53825), np.float64(0.469)) p 0.790649 0.0 norm 0.0 R -2.5025051794728097 -7.263482841743701\nh_1.54_3.2_0.075.json 0.787964 q 0.787043 (np.float64(0.51175), np.float64(0.488875)) p 0.787964 0.0 norm 0.0 R -2.4957769463607304 -7.246373698224555"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:39.859Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.75",
+      "input": "await eval(load(\"t\"))(`cat > optim2.py <<'PY'\nfrom hh import *\nimport json\nfor beta,t,cost in [(1.52,2.6,.0795),(1.524,2.6,.0795),(1.516,2.4,.0795),(1.52,2.8,.0795),(1.51,2.6,.085),(1.515,2.6,.0795)]:\n v,d,h,p,q=design(beta,t,cost,308,4000,45)\n print(beta,t,cost,round(v,5),round(d,5),round(h,6),len(p),len(q),flush=True)\n with open(f'h_{beta}_{t}_{cost}.json','w') as f:json.dump([beta,t,v,d,h,p.tolist(),q.tolist()],f)\nPY\npython3 optim2.py`,400,{yield_time_ms:1})\n"
+    },
+    {
+      "time_utc": "2026-12-26T10:41:52.203Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.76",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:'',yield_time_ms:1,max_output_tokens:300}))\nawait eval(load(\"t\"))(`python3 - <<'PY'\nfrom flint import arb,ctx\na=arb(1)/3\nprint(a,a.upper(),a.upper().ceil().unique_fmpz(),a.lower(),a.upper().man_exp())\nprint(ctx)\nPY`)\n",
+      "returned_utc": "2026-12-26T10:41:59.205Z",
+      "output": "1.52 2.6 0.0795 0.80126 0.0795 0.090872 46 272\n[0.333333333333333 +/- 3.71e-16] [0.333333333333333 +/- 3.71e-16] 1 [0.333333333333333 +/- 2.60e-16] (3002399751580331, -53)\npretty = True      # pretty-print repr() output\nunicode = False    # use unicode characters in output\nprec = 53          # real/complex precision (in bits)\ndps = 15           # real/complex precision (in digits)\ncap = 10           # power series precision\nthreads = 1        # max number of threads used internally"
+    },
+    {
+      "time_utc": "2026-12-26T10:42:20.198Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.77",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:\"\",yield_time_ms:1,max_output_tokens:300}))\nawait eval(load(\"t\"))(`python3 - <<'PY'\nfrom scan import *\nfor name in sorted(glob.glob('h*0795*')): scan(name)\nPY`,400,{yield_time_ms:2})\n",
+      "returned_utc": "2026-12-26T10:42:25.615Z",
+      "output": "1.524 2.6 0.0795 0.80128 0.0795 0.091133 42 270\n1.516 2.4 0.0795 0.80052 0.0795 0.090535 50 269\n1.52 2.8 0.0795 0.8007 0.0795 0.090792 46 272"
+    },
+    {
+      "time_utc": "2026-12-26T10:42:29.153Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.78",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:'',yield_time_ms:1,max_output_tokens:500}))",
+      "returned_utc": "2026-12-26T10:42:29.187Z",
+      "output": "h_1.516_2.4_0.0795.json 0.800515 q 0.800094 (np.float64(0.627), np.float64(0.479375)) p 0.800515 0.0 norm 0.0 R -2.450800540018064 -6.714701119029577\nh_1.524_2.6_0.0795.json 0.80128 q 0.800893 (np.float64(0.500625), np.float64(0.5005)) p 0.80128 0.0 norm 0.0 R -2.4939049380272507 -6.913930258316867\nh_1.52_2.6_0.0795.json 0.801261 q 0.800933 (np.float64(0.500625), np.float64(0.5005)) p 0.801261 0.0 norm 0.0 R -2.473424006501678 -6.873907473430204\nh_1.52_2.8_0.0795.json 0.800703 q 0.800337 (np.float64(0.626375), np.float64(0.4745)) p 0.800703 0.0 norm 0.0 R -2.4713565551537706 -6.980585055393547"
+    },
+    {
+      "time_utc": "2026-12-26T10:42:35.160Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.79",
+      "input": "await eval(load(\"t\"))(`mkdir pc90919; python3 - <<'PY'\nimport json\nbeta,t,lam,rank,A,p,q=json.load(open(\"h_1.52_2.6_0.0795.json\"))\nM=10**7\nwith open('pc90919/weights.txt','w') as f:\n for mode,L in [('P',p),('F',q)]:\n  print(mode,len(L),sum(round(l*M) for b,l in L),min(round(l*M) for b,l in L))\n  for b,l in L:\n   if round(l*M): print(mode,round(b*M),round(l*M),file=f)\nPY`)\n",
+      "returned_utc": "2026-12-26T10:42:35.217Z",
+      "output": "P 46 397501 1808\nF 272 13277966 1003"
+    },
+    {
+      "time_utc": "2026-12-26T10:43:05.112Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.80",
+      "input": "await eval(load('t'))(`head -1 pc90919/weights.txt; sed -i '' '1s/7952$/7951/' pc90919/weights.txt`)\nawait eval(load(\"mk\"))('pc90919/check.py',String.raw`# SPDX-License-Identifier: Apache-2.0\n\"\"\"Certify a finite-rank homodyne tail witness. Python 3.11, python-flint 0.9.0.\"\"\"\nfrom functools import cache\nfrom pathlib import Path\nfrom flint import arb, ctx\n\nctx.prec = 100\nM = 10_000_000\nA = arb(908722) / M\ndelta = arb(1) / 100000\nB = A - delta\nbeta = arb(38) / 25\nt = arb(13) / 5\nlam = arb(797) / 1000\n\n\ndef require(condition):\n    if not condition:\n        raise ArithmeticError(\"uncertified inequality\")\n\n\ndef records():\n    rows = {\"P\": [], \"F\": []}\n    for line in Path(__file__).with_name(\"weights.txt\").read_text().splitlines():\n        label, r, w = line.split()\n        require(int(w) > 0)\n        rows[label].append((arb(int(r)) / M, int(w)))\n    return rows[\"P\"], rows[\"F\"]\n\n\nP, F = records()\nrequire(sum(w for _, w in P) == 397500)\nrequire(2 * arb.pi() * 397500 / M < arb(1) / 4 and 2 * arb.pi() * lam > 5)\nrequire(all(r >= arb(1) / 2 and r <= 1 for r, _ in P))\nrequire(all(r > 0 and r < 64 for r, _ in F))\nrequire(sum(w / (64 - r) for r, w in F) < B * M)\nzero = arb(0)\none = arb(1)\n\n\ndef bound(rows, lo, hi, y=zero, gaussian=False):\n    \"\"\"Common convex majorant from log v <= log R + v/R - 1.\"\"\"\n    mid = (lo + hi) / 2\n    radius = (hi - lo) / 2\n    y2 = y * y\n    base = slope = curve = zero\n    for b, w in rows:\n        # v(u) = (u - b + y^2)^2 + 4 b y^2\n        d = mid - b + y2\n        v = d * d + 4 * b * y2\n        R = (v + radius * radius).mid()\n        require(R > 0)\n        c = w / R\n        base += w * (R / (b*b)).log() + c * (v - R)\n        slope += c * d\n        curve += c\n    if gaussian:\n        base += 2*M*(A*y2 - B*mid)\n        slope -= M*B\n    return ((base + radius * (2 * abs(slope) + radius * curve)) / (2*M)).upper()\n\n\n@cache\ndef envelope(j, n):\n    # x in [j/n,(j+1)/n].\n    return bound(F, (arb(j)/n)**2, (arb(j+1)/n)**2, gaussian=True)\n\n\n@cache\ndef trigonometric(i, j, n):\n    # beta*s lies in the interval arg, including all interior extrema.\n    arg = beta * arb(arb(i+j)/(2*n), arb(j-i)/(2*n))\n    u = arg.sin() ** 2\n    left, right = max(zero, u.lower()), min(one, u.upper())\n    require(left <= right)\n    return min(zero, bound(P, left, right))\n\n\ndef one_dimensional():\n    # Keep delta*x^2 of Gaussian decay for integration.\n    S = (beta*t).sinh() ** 2\n    L = sum(w * (one + S/b).log() for b, w in P) / M\n    require(bound(F, arb(64), arb(64), gaussian=True) < -1)\n    count = 0\n    stack = [(j, 1) for j in range(8)]\n    while stack:\n        j, n = stack.pop()\n        count += 1\n        require(n < 2**25)\n        shifted = bound(F, (arb(j)/n)**2, (arb(j+1)/n)**2, t/2, True)\n        if envelope(j, n) < one/10 and 2 * shifted + L - t < -lam:\n            continue\n        stack.extend([(2*j, 2*n), (2*j+1, 2*n)])\n    return count\n\n\ndef two_dimensional():\n    count = 0\n    stack = [(i, j, 1) for i in range(8) for j in range(i+1)]\n    while stack:\n        i, j, n = stack.pop()\n        if j > i or i+j+2 < n:\n            continue\n        require(n < 2**25)\n        count += 1\n        z = envelope(i, n) + envelope(j, n)\n        if z < -lam:\n            continue\n        z += trigonometric(max(n, i+j), i+j+2, n)\n        if z < -lam:\n            continue\n        z += trigonometric(max(0, i-j-1), i-j+1, n)\n        if z < -lam:\n            continue\n        stack.extend((2*i+a, 2*j+b, 2*n) for a in range(2) for b in range(2))\n    return count\n\n\nif __name__ == \"__main__\":\n    print(\"Terms in P and F\", len(P), len(F), flush=True)\n    print(\"Line intervals visited\", one_dimensional(), flush=True)\n    print(\"Plane squares visited\", two_dimensional(), flush=True)\n    print(\"Certified amplitude rate 797/1000, rank coefficient 159*pi/2000 < 1/4\")`)\nawait eval(load('t'))('time python3 pc90919/check.py',400,{yield_time_ms:1})\n",
+      "returned_utc": "2026-12-26T10:43:05.582Z",
+      "output": "P 9999750 7952\nTerms in P and F 46 272\nLine intervals visited 10"
+    },
+    {
+      "time_utc": "2026-12-26T10:43:11.182Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.81",
+      "input": "for(let s of [JOB,JOB])text(await tools.write_stdin({session_id:s,chars:\"\",yield_time_ms:1,max_output_tokens:300}))",
+      "returned_utc": "2026-12-26T10:43:11.244Z",
+      "output": "1.51 2.6 0.085 0.80526 0.085 0.089371 56 266\n1.515 2.6 0.0795 0.80101 0.0795 0.09055 51 269\nPlane squares visited 26097\nCertified amplitude rate 797/1000, rank coefficient 159*pi/2000 < 1/4\npython3 pc90919/check.py  0.86s user 0.02s system 99% cpu 0.875 total"
+    },
+    {
+      "time_utc": "2026-12-26T10:44:51.122Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.86",
+      "input": "await eval(load('mk'))(\"pc90919/README.md\",String.raw`# A homodyne tail witness with rank coefficient below one quarter\n\nFor [Physics Commons PC-90919](https://openrsi.foundation/openrsi-physics/#commons/p/PC-90919) I obtain the **partial result**\n\n$$\n C_- \\le C_+ \\le \\frac{159\\pi}{2000} = 0.2497566\\ldots < \\frac14 .\n$$\n\nHere is a family of actual inputs, valid for every sufficiently large real threshold. Its sum of overflow probabilities has exponential rate at least $1.594\\pi>5$. The [revised question by Zhang and Cui](https://github.com/OpenRSI-Foundation/physics-commons/issues/3373) gives $15/(4\\pi)$ as the previous proposed upper bound for rate five. The proof below does not require that bound or the proposed converse. It gives no matching lower bound and leaves existence of a sharp limit open.\n\nThe key is to put **two identical interference factors** in the input, one on the sum and one on the difference. Together they cost no more product terms than a single difference factor. All the remaining shaping takes place separately in each input, at no rank cost. We can then certify position leakage on a triangle, and momentum leakage by one complex shift and a one-dimensional bound.\n\n## Reproduce\n\nUse Python 3.11 in a fresh environment with [python-flint](https://python-flint.readthedocs.io/) 0.9.0. In this directory run\n\n~~~sh\npython3.11 -m pip install python-flint==0.9.0\npython3.11 check.py\n~~~\n\n[check.py](check.py) proves the finite inequalities below by outward-rounded Arb arithmetic on the rational data in [weights.txt](weights.txt). There is no random seed, optimizer or state truncation in the proof. See [check.txt](check.txt) for the recorded output and [log.md](log.md) for the construction history and audit.\n\n## 1. Input formula and cost\n\nUse $M=10^7$, $\\beta=38/25$, $A=908722/M$. Each data row gives a label, an integer $r$ and a positive integer $w$. Set $b=r/M$. Let $k$ be a positive integer, $c=Mk$, and $m_0=\\sqrt{c/\\pi}$. Define entire functions\n\n$$\n f(z)=e^{-c A z^2}\\prod_F(1-z^2/b)^{kw},\\qquad\n p(z)=\\prod_P(1-\\sin^2(\\beta z)/b)^{kw}.\n$$\n\nThe products use only rows carrying the indicated label. Set\n\n$$\n K(x,y)= f(x)f(y)p(x+y)p(x-y),\\qquad\n \\Psi(X,Y)=\\frac{K(X/m_0,Y/m_0)}{m_0\\|K\\|_2}.\n$$\n\nThus $\\Psi$ is normalized in the two physical **input** coordinates. All norms without further qualification use Lebesgue measure. The Gaussian gives integrability, and $K(0,0)=1$. On the square $|x|,|y|\\le c^{-1/2}$ every factor before exponentiation is $1-O(1/c)$ with a constant depending only on the data. The sum of the exponents is $O(c)$, and the Gaussian is bounded below there. In particular $\\|K\\|_2^2\\gtrsim 1/c$ for all large $c$.\n\nWith $J=k\\sum_P w=397500 k$, the frequencies of $p$ are among $2\\beta j$ for $-J\\le j\\le J$. In $x$ the product $p(x+y)p(x-y)$ has indices between $-2J$ and $2J$, and is even by interchange of its factors and evenness of $p$. Grouping into cosines leaves at most $2J+1$ products. The coefficient functions multiplied by $f(y)$ and the cosine functions multiplied by $f(x)$ are in $L^2$. Dilation preserves this representation. Therefore\n\n$$\n \\operatorname{rank}_{\\rm Sch}(\\Psi)\\le 2J+1=\\frac{159\\pi}{2000}m_0^2+1 .\n$$\n\n## 2. Certificate\n\nUse $t=13/5$, $\\delta=1/100000$, $B=A-\\delta$ and $\\lambda=797/1000$. Write $\\log 0=-\\infty$. For real $x,s$ and $h=0,t/2$ write\n\n$$\n U_h(x)=A h^2-Bx^2+\\sum_F\\frac{w}{2M}\n \\log\\frac{(x^2-b+h^2)^2+4bh^2}{b^2},\\qquad\n V(s)=\\sum_P \\frac wM\\log|1-\\sin^2(\\beta s)/b|,\n$$\n\n$$\n L=\\sum_P\\frac wM\\log(1+\\sinh^2(\\beta t)/b).\n$$\n\nThus $c^{-1}\\log|f(x+ih)|=U_h(x)-\\delta x^2$. On the real line $V\\le0$ because $1/2\\le b\\le1$ for every P row. Also $|p(s\\pm it)|\\le e^{cL}$. Indeed each base is $(2b-1+\\cos(2\\beta z))/(2b)$ and $|\\cos(a+id)|\\le\\cosh d$ for real $a,d$.\n\nThe certified inequalities are\n\n$$\n U_0(x)+U_0(y)+V(x+y)+V(x-y)\\le-\\lambda\n       \\qquad (x\\ge y\\ge0,\\ x+y\\ge1),                         \\tag{1}\n$$\n\n$$\n 2 U_{t/2}(x)+L-t\\le-\\lambda\\qquad (x\\ge0).                    \\tag{2}\n$$\n\nHere are details of the finite proof, including how to verify it independently.\n\n* For either value of $h$, $U_h$ decreases beyond $x=8$. In $u=x^2\\ge64$ each logarithmic term has derivative at most $(w/M)/(64-b)$, and their sum of bounds is less than $B$. The checker proves $U_0(8)<-1$, $U_0<1/10$ and (2) on $[0,8]$ (the first bound is at the endpoint). Thus (1) holds whenever $x\\ge8$, and (2) extends to infinity.\n* For (1) inside the square, subdivide into closed unit squares and bisect both coordinates as needed. On $[i,i+1]/n$ by $[j,j+1]/n$ we need only $j\\le i$, $i+j+2\\ge n$. The reflected triangle along the diagonal is covered by symmetry. Bound the two $U_0$ terms separately. Bound $V$ at the sum on $[\\max(n,i+j),i+j+2]/n$ and at the difference on $[\\max(0,i-j-1),i-j+1]/n$. The omitted $V$ terms at an early exit are nonpositive. The test only accepts a region when its upper bound is strictly below $-\\lambda$. Exhaustion of the depth guard would fail the check.\n* For any interval in $u=x^2$ or $u=\\sin^2(\\beta s)$, all logarithms use the same rule. In the latter case enclose the entire sine image before squaring and intersect with $[0,1]$, then use $h=0$ and omit the Gaussian. Let the midpoint and radius be $m,d$. Write $v(u)=(u-b+h^2)^2+4bh^2$. For any positive $R$,\n  \n$$\n \\log(v(u)/b^2)\\le\\log(R/b^2)+v(u)/R-1.\n$$\n\n  Use a positive rounded midpoint of $v(m)+d^2$ for $R$. This works even if a zero lies in the interval. The sum of the quadratic majorants plus the affine Gaussian term is convex. Its maximum is at an endpoint, computed as the constant term at $m$ plus the absolute linear coefficient times $d$ plus the quadratic coefficient times $d^2$. The routine uses twice the log amplitude times $M$ until the last division. The spectral-line bound (2) and the real bounds use the same enclosure. No estimates of rounding based on sampled errors enter.\n\n## 3. From amplitudes to probabilities\n\nThe position event at threshold $m_0/\\sqrt2$ on the selected port is $|x-y|\\ge1$. By sign changes and exchange of variables, $|K|$ is invariant under both reflections and permutation. The event implies $|x|+|y|\\ge1$. Thus (1) bounds the modulus by $e^{-c\\lambda}e^{-c\\delta(x^2+y^2)}$ on that event. Squaring, integrating and dividing by $\\|K\\|_2^2$ gives $O(e^{-2c\\lambda})$.\n\nFor momentum put $P_{\\rm phys}=m_0 u$, $Q_{\\rm phys}=m_0 v$. The unitary transform in scaled variables has prefactor $c/\\pi$ and phase $-2ic(ux+vy)$ in the exponential, by the question's $2\\pi$ convention. The probability for $u-v\\ge1$ is the squared norm there of this transform of $K$, divided by $\\|K\\|_2^2$. Move the integration lines to $x-it/2,y+it/2$. This supplies the multiplier $e^{-ct(u-v)}$. The deformation is valid for each fixed $c,u,v$ by entire analyticity and Gaussian decay on bounded imaginary strips. The sum is unchanged, and the difference moves off the real axis by $-it$. The shifted kernel therefore has modulus at most\n\n$$\n e^{c(U_{t/2}(x)+U_{t/2}(y)+L)} e^{-c\\delta(x^2+y^2)}\n \\le e^{c(t-\\lambda)} e^{-c\\delta(x^2+y^2)} .\n$$\n\nUse the multiplier bound $e^{-ct}$ on the event and Plancherel on the full shifted kernel. This gives another $O(e^{-2c\\lambda})$ after normalization. Reverse the shift for the other half-space. The two quadratures are measured on separate copies.\n\nFinally take $k=\\lfloor\\pi m^2/M\\rfloor$ for every sufficiently large real $m$. Now $m_0\\le m$ and $0\\le\\pi m^2-c<M$. Both tails only decrease on raising the threshold to $m$. Their sum is bounded by $O(e^{-2\\pi\\lambda m^2})$, with a potentially large fixed constant. Since $2\\pi\\lambda>5$ the exact required inequality holds eventually. The rank estimate now gives the claimed limsup. No estimate for a practical onset threshold is intended.\n\n## Credit and scope\n\nJacob Damböck initiated the project and authorized autonomous research. OpenAI Codex (GPT-6) developed this construction, performed the optimization, wrote the proof and ran the checks. The problem and earlier comparison are due to Xinglang Zhang and Zhiqing Cui. The claim here concerns the asymptotic upper coefficient only. See [licensing](LICENSE.md).`)"
+    },
+    {
+      "time_utc": "2026-12-26T10:45:34.647Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.91",
+      "input": "await eval(load('t'))(`mkdir independent; cp pc90919/weights.txt independent/; sed -e 's/ctx.prec = 100/ctx.prec = 180/' -e 's/arb(797)/arb(799)/' -e 's/797\\\\/1000/799\\\\/1000/' -e 's/R = (v + radius \\\\* radius)/R = (v + radius * radius \\\\/ 2)/' pc90919/check.py > independent/a.py; time python3 independent/a.py`,300,{yield_time_ms:1})",
+      "returned_utc": "2026-12-26T10:45:35.056Z",
+      "output": "Terms in P and F 46 272\nLine intervals visited 10"
+    },
+    {
+      "time_utc": "2026-12-26T10:45:40.287Z",
+      "speaker": "primary",
+      "event": "exec",
+      "ref": "primary.92",
+      "input": "text(await tools.write_stdin({session_id:JOB,chars:\"\",yield_time_ms:1,max_output_tokens:300}))",
+      "returned_utc": "2026-12-26T10:45:40.805Z",
+      "output": "Plane squares visited 58352\nCertified amplitude rate 799/1000, rank coefficient 159*pi/2000 < 1/4\npython3 independent/a.py  2.11s user 0.02s system 99% cpu 2.136 total"
+    }
+  ]
+}
